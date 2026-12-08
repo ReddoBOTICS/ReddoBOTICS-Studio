@@ -1,0 +1,165 @@
+{
+  "schema": "reddobotics.model/1",
+  "format_version": "1",
+  "name": "hrv2_preliminary_test",
+  "display_name": "hrv2_preliminary_test",
+  "package_name": "HRV2_Simplif",
+  "source_urdf": "D:\\ReddoBOTICS\\Robots_propios\\HRV2\\Software\\ReddoBOTICS Studio\\URDF_Files\\HRV2_Simplif\\urdf\\HRV2_Simplif.urdf",
+  "source_sha256": "81f13372cc4b78a067655cce775c7baf7d074fb49816581e52fbdda402fb083c",
+  "imported_utc": "2026-10-23T00:54:45+00:00",
+  "urdf": "model.urdf",
+  "urdf_sha256": "1fcf266c4595d984c3d7a839f135f5da74efe91c06f94bbf03bffcfddafefe1a",
+  "units": "metres",
+  "dof": 6,
+  "joints": [
+    "joint_1",
+    "joint_2",
+    "joint_3",
+    "joint_4",
+    "joint_5",
+    "joint_6"
+  ],
+  "joint_limits": {
+    "joint_1": [
+      -150.000351,
+      150.000351
+    ],
+    "joint_2": [
+      -65.002062,
+      65.002062
+    ],
+    "joint_3": [
+      -120.000281,
+      180.000421
+    ],
+    "joint_4": [
+      -159.998464,
+      159.998464
+    ],
+    "joint_5": [
+      -90.00021,
+      90.00021
+    ],
+    "joint_6": [
+      -180.000421,
+      180.000421
+    ]
+  },
+  "tool_frames": [],
+  "has_tcp_frame": false,
+  "total_bytes": 3508788,
+  "files": [
+    {
+      "path": "meshes/base_link.STL",
+      "sha256": "5848c555a570bcdecee9eeb0e8d7f559f64dfa00a6977cc609699cd5744b9959",
+      "bytes": 986784
+    },
+    {
+      "path": "meshes/link_1.STL",
+      "sha256": "fa5a36b006fae951d6756e980e888b8c20deed3835167213d693949757b26c52",
+      "bytes": 481184
+    },
+    {
+      "path": "meshes/link_2.STL",
+      "sha256": "a5b12fd3f74410481b4045ca98e4fb90343d2734c94ca7205ae32c2a3e1c8556",
+      "bytes": 518084
+    },
+    {
+      "path": "meshes/link_3.STL",
+      "sha256": "de9f759acfdd14d27cc329aa44bc1b81311fbebb42bba47e0016c70545a12843",
+      "bytes": 552184
+    },
+    {
+      "path": "meshes/link_4.STL",
+      "sha256": "b8159dda0030904d5d53f0bfd4cdd2ecb9ae52be5e7ff173b7796d9203457d96",
+      "bytes": 559184
+    },
+    {
+      "path": "meshes/link_5.STL",
+      "sha256": "7a7c2cee6b49a200500e69c5501d447e64306d69273549f8f1601a6ee9e659e8",
+      "bytes": 345684
+    },
+    {
+      "path": "meshes/link_6.STL",
+      "sha256": "12cc850868c490a50e01ae70b92123526162e1b32d7bc82b1ce3f8019f070375",
+      "bytes": 65684
+    }
+  ],
+  "checksum_sha256": {
+    "meshes/base_link.STL": "5848c555a570bcdecee9eeb0e8d7f559f64dfa00a6977cc609699cd5744b9959",
+    "meshes/link_1.STL": "fa5a36b006fae951d6756e980e888b8c20deed3835167213d693949757b26c52",
+    "meshes/link_2.STL": "a5b12fd3f74410481b4045ca98e4fb90343d2734c94ca7205ae32c2a3e1c8556",
+    "meshes/link_3.STL": "de9f759acfdd14d27cc329aa44bc1b81311fbebb42bba47e0016c70545a12843",
+    "meshes/link_4.STL": "b8159dda0030904d5d53f0bfd4cdd2ecb9ae52be5e7ff173b7796d9203457d96",
+    "meshes/link_5.STL": "7a7c2cee6b49a200500e69c5501d447e64306d69273549f8f1601a6ee9e659e8",
+    "meshes/link_6.STL": "12cc850868c490a50e01ae70b92123526162e1b32d7bc82b1ce3f8019f070375",
+    "model.urdf": "1fcf266c4595d984c3d7a839f135f5da74efe91c06f94bbf03bffcfddafefe1a"
+  },
+  "rewritten_references": [
+    {
+      "original": "package://HRV2_Simplif/meshes/base_link.STL",
+      "portable": "meshes/base_link.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/base_link.STL",
+      "portable": "meshes/base_link.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_1.STL",
+      "portable": "meshes/link_1.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_1.STL",
+      "portable": "meshes/link_1.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_2.STL",
+      "portable": "meshes/link_2.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_2.STL",
+      "portable": "meshes/link_2.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_3.STL",
+      "portable": "meshes/link_3.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_3.STL",
+      "portable": "meshes/link_3.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_4.STL",
+      "portable": "meshes/link_4.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_4.STL",
+      "portable": "meshes/link_4.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_5.STL",
+      "portable": "meshes/link_5.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_5.STL",
+      "portable": "meshes/link_5.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_6.STL",
+      "portable": "meshes/link_6.STL"
+    },
+    {
+      "original": "package://HRV2_Simplif/meshes/link_6.STL",
+      "portable": "meshes/link_6.STL"
+    }
+  ],
+  "provenance": {
+    "source_urdf": "D:\\ReddoBOTICS\\Robots_propios\\HRV2\\Software\\ReddoBOTICS Studio\\URDF_Files\\HRV2_Simplif\\urdf\\HRV2_Simplif.urdf",
+    "source_sha256": "81f13372cc4b78a067655cce775c7baf7d074fb49816581e52fbdda402fb083c",
+    "imported_utc": "2026-10-23T00:54:45+00:00",
+    "tool": "tools/import_robot_model.py"
+  },
+  "warnings": [
+    "no tool frame declared (expected 'tool0' or 'tcp*'); MoveL needs a configured tool profile and must not invent a TCP"
+  ]
+}

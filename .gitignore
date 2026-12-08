@@ -1,0 +1,55 @@
+# Entornos, cachés y compilaciones
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+.cache/
+.npm/
+
+# Builds y empaquetado del ejecutable
+build/
+dist/
+*.spec
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.zip
+out/
+*.log
+*.err
+*.out
+
+# Firmware: artefactos y fuentes internas
+*.bin
+*.elf
+*.hex
+*.map
+build-esp32/
+firmware/
+
+# Archivos internos, pruebas y datos locales/privados (no forman parte de la entrega pública)
+.clinerules/
+design/
+docs/
+prototypes/
+tests/
+tests_last_run.*
+URDF_Files/
+packages/reddobotics_fake_firmware/
+packages/reddobotics_protocol/golden_vectors.json
+Calibraciones/
+Proyectos Guardados/
+assets/waypoints.json
+assets/blocks_workspace.json
+
+# Herramientas internas (conservar únicamente el script de empaquetado portátil)
+tools/*
+!tools/packaging/
