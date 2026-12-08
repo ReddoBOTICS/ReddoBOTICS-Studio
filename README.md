@@ -16,16 +16,17 @@ Software de escritorio para **operar, simular, programar y diagnosticar** el bra
 
 ---
 
-## Opción 1: Usar mediante ejecutable portable (Windows)
+## Opción 1: Usar mediante ejecutable portable (sin instalar Python)
 
-Ideal si no quieres instalar Python ni dependencias:
+Ideal si no quieres instalar Python ni dependencias. Entra en **[Releases](https://github.com/ReddoBOTICS/ReddoBOTICS-Studio/releases)** y descarga el archivo de tu sistema operativo:
 
-1. Entra en la pestaña **[Releases](https://github.com/ReddoBOTICS/ReddoBOTICS-Studio/releases)** de este repositorio y descarga **`ReddoBOTICS-Studio-Windows-Portable.zip`**.
-2. Descomprime el archivo `.zip` en cualquier carpeta de tu PC con Windows.
-3. Abre **`ReddoBOTICS Studio.exe`**.
-4. En la pantalla inicial elige **Simulación offline** (para probar y programar en el gemelo 3D sin robot) o **Conectar robot** (seleccionando el puerto COM correspondiente).
+- **Windows:** descarga `ReddoBOTICS-Studio-Windows-Portable.zip`, descomprímelo y abre **`ReddoBOTICS Studio.exe`**.
+- **macOS:** descarga `ReddoBOTICS-Studio-macOS-Portable.zip`, descomprímelo y abre **`ReddoBOTICS Studio.app`** *(la primera vez, haz **clic derecho $\rightarrow$ Abrir** por Gatekeeper)*.
+- **Linux:** descarga `ReddoBOTICS-Studio-Linux-Portable.tar.gz`, extráelo (`tar -xzf ReddoBOTICS-Studio-Linux-Portable.tar.gz`) y ejecuta `./"ReddoBOTICS Studio"/"ReddoBOTICS Studio"` *(para usar puerto USB serie con el robot físico, asegúrate de estar en el grupo `dialout`)*.
 
-> Tus puntos guardados, respaldos de calibración y proyectos de Bloques o Python se guardan de forma portable dentro de la misma carpeta del ejecutable (`assets/`, `Calibraciones/`, `Proyectos Guardados/`).
+En la pantalla inicial elige **Simulación offline** (para probar y programar en el gemelo 3D sin robot) o **Conectar robot** (seleccionando el puerto serie correspondiente).
+
+> Tus puntos guardados, respaldos de calibración y proyectos de Bloques o Python se guardan de forma portable junto al ejecutable (en Windows/Linux dentro de la misma carpeta, y en macOS junto al `.app` o en `~/Documents/ReddoBOTICS Studio` si la carpeta es de solo lectura).
 
 ---
 
@@ -84,11 +85,11 @@ PYTHONPATH=packages python -m reddobotics_gui
 
 ## Generar el ejecutable portable desde el código fuente (opcional)
 
-Si quieres empaquetar tu propia compilación portable para Windows:
+Si quieres empaquetar tu propia compilación portable para el sistema operativo actual (Windows, macOS o Linux):
 
-```powershell
+```bash
 pip install pyinstaller pillow
 python tools/packaging/build_portable.py
 ```
 
-La carpeta lista para distribuir y su `.zip` se generarán dentro de `dist/`.
+El ejecutable y su archivo comprimido quedarán en `dist/`. Al publicar un tag `v*` (o lanzar el flujo manualmente en **Actions**), GitHub Actions también genera automáticamente los paquetes de Windows, macOS y Linux.
