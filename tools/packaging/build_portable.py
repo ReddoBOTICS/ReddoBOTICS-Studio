@@ -142,6 +142,8 @@ def build(*, create_archive: bool = True) -> Path:
         "--add-data",
         f"{ROOT / 'assets' / 'robot_models'}{sep}assets/robot_models",
     ]
+    if (ROOT / "Logo").is_dir():
+        cmd.extend(["--add-data", f"{ROOT / 'Logo'}{sep}Logo"])
     if sys.platform == "darwin":
         cmd.extend(["--osx-bundle-identifier", BUNDLE_ID])
     if icon_path is not None and icon_path.is_file():

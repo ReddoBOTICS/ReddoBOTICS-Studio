@@ -40,7 +40,38 @@ from reddobotics_core import MANIFEST_NAME, ValidationIssue, load_manifest, runt
 from .tokens import build_qss, token
 from .workers import ImportWorker, ValidateWorker, start_worker
 
-__all__ = ["ModelManagerDialog", "default_models_root"]
+__all__ = [
+    "ModelManagerDialog",
+    "PREFERRED_DEFAULT_MODELS",
+    "default_models_root",
+    "discover_model_packages",
+]
+
+PREFERRED_DEFAULT_MODELS: tuple[str, ...] = ("hrv2_simplif_description",)
+
+
+def _package_sort_key(package: Path) -> tuple[int, int, str]:
+    """Order production models ahead of preliminary/test packages."""
+    name = package.name.lower()
+    if name in PREFERRED_DEFAULT_MODELS:
+        return (0, PREFERRED_DEFAULT_MODELS.index(name), name)
+    is_preliminary = 1 if ("preliminary" in name or "test" in name) else 0
+    return (1 + is_preliminary, 0, name)
+
+
+def discover_model_packages(models_root: str | Path) -> list[Path]:
+    """Return valid model package directories under ``models_root`` in priority order."""
+    root = Path(models_root)
+    if not root.is_dir():
+        return []
+    return sorted(
+        (
+            package
+            for package in root.iterdir()
+            if package.is_dir() and (package / MANIFEST_NAME).is_file()
+        ),
+        key=_package_sort_key,
+    )
 
 
 def default_models_root() -> Path:
@@ -242,13 +273,7 @@ class ModelManagerDialog(QDialog):
 
     # ----------------------------------------------------------------- models
     def discover_packages(self) -> list[Path]:
-        if not self._models_root.exists():
-            return []
-        return sorted(
-            package
-            for package in self._models_root.iterdir()
-            if package.is_dir() and (package / MANIFEST_NAME).exists()
-        )
+        return discover_model_packages(self._models_root)
 
     def refresh_models(self) -> None:
         self.models_list.clear()

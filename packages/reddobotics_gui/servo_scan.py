@@ -100,7 +100,7 @@ class ServoScanDialog(QDialog):
         buttons.addStretch(1)
         self.close_button = QPushButton("Cerrar")
         self.close_button.setObjectName("Primary")
-        self.close_button.setIcon(IconSet().qicon("ic_link", 16))
+        self.close_button.setIcon(IconSet().qicon("ic_link", 16, color="#1B1F27"))
         self.close_button.clicked.connect(self.accept)
         buttons.addWidget(self.close_button)
         layout.addLayout(buttons)

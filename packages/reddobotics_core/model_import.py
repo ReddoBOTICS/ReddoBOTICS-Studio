@@ -339,7 +339,15 @@ def import_model(
             continue
         portable = _portable_path(resolved, layout_root).as_posix()
         replacements.append((match.start("value"), match.end("value"), portable))
-        seen[resolved.resolve()] = portable
+        resolved_real = resolved.resolve()
+        seen[resolved_real] = portable
+        # Keep sibling material/color sidecars (e.g. .mtl and pre-baked colored .vtp)
+        # alongside referenced .obj meshes so colored models stay self-contained.
+        if resolved_real.suffix.lower() == ".obj":
+            for sidecar_ext in (".mtl", ".vtp"):
+                sidecar = resolved_real.with_suffix(sidecar_ext)
+                if sidecar.is_file() and sidecar not in seen:
+                    seen[sidecar] = _portable_path(sidecar, layout_root).as_posix()
         report.rewritten.append(
             RewrittenReference(original=raw, resolved=str(resolved), portable=portable)
         )

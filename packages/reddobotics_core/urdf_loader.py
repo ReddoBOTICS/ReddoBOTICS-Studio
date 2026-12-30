@@ -21,7 +21,10 @@ from .types import JointInfo, ModelInfo, UrdfParseError
 __all__ = [
     "JointRecord",
     "ParsedUrdf",
+    "VisualRecord",
     "parse_urdf",
+    "parse_visuals",
+    "parse_collisions",
     "rpy_to_matrix",
     "matrix_to_rpy",
     "build_model_info",
@@ -274,16 +277,11 @@ class VisualRecord:
     color: tuple[float, float, float] | None
 
 
-def parse_visuals(
+def _parse_link_meshes(
     path: str | Path,
+    tag: str,
 ) -> tuple[tuple[VisualRecord, ...], tuple[str, ...], tuple[str, ...]]:
-    """Read the visual meshes of a URDF.
-
-    Returns ``(visuals, warnings, errors)``. Meshes declared with a relative path are
-    resolved against the URDF directory (the imported packages guarantee that layout).
-    Non-mesh geometry (box/cylinder/sphere) is reported as a warning instead of being
-    silently ignored, because the twin would otherwise show an incomplete robot.
-    """
+    """Read ``<visual>`` or ``<collision>`` meshes of a URDF."""
     file_path = Path(path)
     if not file_path.exists():
         raise UrdfParseError(f"URDF not found: {file_path}")
@@ -295,30 +293,31 @@ def parse_visuals(
         raise UrdfParseError(f"{file_path}: root element is <{root.tag}>, expected <robot>")
 
     base_dir = file_path.parent
-    visuals: list[VisualRecord] = []
+    records: list[VisualRecord] = []
     warnings: list[str] = []
     errors: list[str] = []
     for link_element in root.findall("link"):
         link_name = link_element.get("name") or "unnamed"
-        for visual_element in link_element.findall("visual"):
-            origin = visual_element.find("origin")
+        for element in link_element.findall(tag):
+            origin = element.find("origin")
             xyz = _numbers(
-                origin.get("xyz") if origin is not None else None, 3, "visual origin xyz", link_name
+                origin.get("xyz") if origin is not None else None, 3, f"{tag} origin xyz", link_name
             )
             rpy = _numbers(
-                origin.get("rpy") if origin is not None else None, 3, "visual origin rpy", link_name
+                origin.get("rpy") if origin is not None else None, 3, f"{tag} origin rpy", link_name
             )
             color: tuple[float, float, float] | None = None
-            material = visual_element.find("material")
-            if material is not None:
-                color_element = material.find("color")
-                if color_element is not None and color_element.get("rgba"):
-                    rgba = _numbers(color_element.get("rgba"), 4, "material rgba", link_name)
-                    color = (rgba[0], rgba[1], rgba[2])
+            if tag == "visual":
+                material = element.find("material")
+                if material is not None:
+                    color_element = material.find("color")
+                    if color_element is not None and color_element.get("rgba"):
+                        rgba = _numbers(color_element.get("rgba"), 4, "material rgba", link_name)
+                        color = (rgba[0], rgba[1], rgba[2])
 
-            geometry = visual_element.find("geometry")
+            geometry = element.find("geometry")
             if geometry is None:
-                warnings.append(f"link {link_name!r}: <visual> without <geometry>")
+                warnings.append(f"link {link_name!r}: <{tag}> without <geometry>")
                 continue
             mesh_element = geometry.find("mesh")
             if mesh_element is None:
@@ -355,7 +354,7 @@ def parse_visuals(
                 if scale_attribute is None
                 else _numbers(scale_attribute, 3, "mesh scale", link_name)
             )
-            visuals.append(
+            records.append(
                 VisualRecord(
                     link=link_name,
                     mesh_path=str(mesh_path).replace("\\", "/"),
@@ -365,7 +364,27 @@ def parse_visuals(
                     color=color,
                 )
             )
-    return tuple(visuals), tuple(warnings), tuple(errors)
+    return tuple(records), tuple(warnings), tuple(errors)
+
+
+def parse_visuals(
+    path: str | Path,
+) -> tuple[tuple[VisualRecord, ...], tuple[str, ...], tuple[str, ...]]:
+    """Read the visual meshes of a URDF.
+
+    Returns ``(visuals, warnings, errors)``. Meshes declared with a relative path are
+    resolved against the URDF directory (the imported packages guarantee that layout).
+    Non-mesh geometry (box/cylinder/sphere) is reported as a warning instead of being
+    silently ignored, because the twin would otherwise show an incomplete robot.
+    """
+    return _parse_link_meshes(path, "visual")
+
+
+def parse_collisions(
+    path: str | Path,
+) -> tuple[tuple[VisualRecord, ...], tuple[str, ...], tuple[str, ...]]:
+    """Read the ``<collision>`` meshes of a URDF with the same portability rules as visuals."""
+    return _parse_link_meshes(path, "collision")
 
 
 def build_model_info(parsed: ParsedUrdf) -> ModelInfo:

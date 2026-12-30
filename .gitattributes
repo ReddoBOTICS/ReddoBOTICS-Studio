@@ -1,0 +1,10 @@
+# Preserve exact bytes and SHA-256 hashes for 3D robot model meshes and brand assets
+*.vtp binary
+*.stl binary
+*.STL binary
+*.obj binary
+*.mtl binary
+*.png binary
+*.PNG binary
+*.ico binary
+*.icns binary

@@ -7,7 +7,10 @@ las pruebas, así que ningún test necesita hardware.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from pathlib import Path
+
+from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtGui import QIcon, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -18,14 +21,69 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from reddobotics_core import bundle_root, runtime_root
+
 from .icons import IconSet
 from .tokens import DEFAULT_THEME, build_qss
 
-__all__ = ["ConnectionScreen", "LandingScreen", "SplashScreen"]
+__all__ = [
+    "ConnectionScreen",
+    "LandingScreen",
+    "SplashScreen",
+    "brand_logo_icon",
+    "brand_logo_path",
+    "brand_logo_pixmap",
+]
+
+
+def brand_logo_path() -> Path | None:
+    """Ruta al logo oficial de ReddoBOTICS (`Logo/ReddoBOTICS_Logo_UP.PNG`), si existe."""
+    candidates = (
+        bundle_root() / "Logo" / "ReddoBOTICS_Logo_UP.PNG",
+        runtime_root() / "Logo" / "ReddoBOTICS_Logo_UP.PNG",
+        bundle_root() / "assets" / "brand" / "ReddoBOTICS_Logo_UP.PNG",
+    )
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def brand_logo_pixmap(size: int = 96, *, radius: float = 16.0) -> QPixmap:
+    """Devuelve el logo de ReddoBOTICS escalado con esquinas redondeadas suaves."""
+    logo_file = brand_logo_path()
+    if logo_file is not None:
+        raw = QPixmap(str(logo_file))
+        if not raw.isNull():
+            scaled = raw.scaled(
+                size,
+                size,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            if radius <= 0.0:
+                return scaled
+            rounded = QPixmap(scaled.size())
+            rounded.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(rounded)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            clip = QPainterPath()
+            clip.addRoundedRect(QRectF(0.0, 0.0, float(scaled.width()), float(scaled.height())), radius, radius)
+            painter.setClipPath(clip)
+            painter.drawPixmap(0, 0, scaled)
+            painter.end()
+            return rounded
+    return IconSet().qicon("ic_robot_arm", size).pixmap(size, size)
+
+
+def brand_logo_icon(size: int = 64) -> QIcon:
+    """Icono de ventana basado en el logo oficial de ReddoBOTICS."""
+    return QIcon(brand_logo_pixmap(size, radius=size * 0.16))
 
 
 class SplashScreen(QWidget):
-    """`S1`: identidad mientras se inicializa. Se puede omitir con un clic."""
+    """`S1`: identidad mientras se inicializa."""
 
     skipped = Signal()
 
@@ -34,12 +92,13 @@ class SplashScreen(QWidget):
         self.setStyleSheet(build_qss(theme))
         layout = QVBoxLayout(self)
         layout.setContentsMargins(48, 48, 48, 48)
+        layout.setSpacing(10)
         layout.addStretch(1)
 
-        logo = QLabel()
-        logo.setPixmap(IconSet().qicon("ic_robot_arm", 64).pixmap(64, 64))
-        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(logo)
+        self.logo = QLabel()
+        self.logo.setPixmap(brand_logo_pixmap(96, radius=18.0))
+        self.logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.logo)
 
         title = QLabel("ReddoBOTICS Studio")
         title.setObjectName("Title")
@@ -57,11 +116,6 @@ class SplashScreen(QWidget):
         self.notice.setWordWrap(True)
         self.notice.setVisible(False)
         layout.addWidget(self.notice)
-
-        hint = QLabel("Clic para continuar")
-        hint.setObjectName("SectionLabel")
-        hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(hint)
         layout.addStretch(1)
 
     def set_status(self, text: str) -> None:
@@ -106,14 +160,15 @@ class LandingScreen(QWidget):
         layout.addWidget(subtitle)
 
         buttons = QHBoxLayout()
+        self._icons = IconSet()
         self.connect_button = QPushButton("Conectar robot")
         self.connect_button.setObjectName("Primary")
-        self.connect_button.setIcon(IconSet().qicon("ic_plug", 20))
+        self.connect_button.setIcon(self._icons.qicon("ic_plug", 20, color="#1B1F27"))
         self.connect_button.clicked.connect(self.connect_requested.emit)
         buttons.addWidget(self.connect_button)
 
         self.offline_button = QPushButton("Simulación offline")
-        self.offline_button.setIcon(IconSet().qicon("ic_simulation", 20))
+        self.offline_button.setIcon(self._icons.qicon("ic_simulation", 20, theme=theme))
         self.offline_button.clicked.connect(self.offline_requested.emit)
         buttons.addWidget(self.offline_button)
 
@@ -134,6 +189,7 @@ class LandingScreen(QWidget):
     def _toggle_theme(self) -> None:
         self._theme = "light" if self._theme == "dark" else "dark"
         self.setStyleSheet(build_qss(self._theme))
+        self.offline_button.setIcon(self._icons.qicon("ic_simulation", 20, theme=self._theme))
         self.theme_button.setText("Tema claro" if self._theme == "dark" else "Tema oscuro")
         self.theme_changed.emit(self._theme)
 
@@ -162,7 +218,7 @@ class ConnectionScreen(QDialog):
         self.ports.setMinimumWidth(280)
         row.addWidget(self.ports, 1)
         self.refresh_button = QPushButton("Refrescar puertos")
-        self.refresh_button.setIcon(IconSet().qicon("ic_refresh", 16))
+        self.refresh_button.setIcon(IconSet().qicon("ic_refresh", 16, theme=theme))
         self.refresh_button.clicked.connect(self.refresh_ports)
         row.addWidget(self.refresh_button)
         layout.addLayout(row)
@@ -184,7 +240,7 @@ class ConnectionScreen(QDialog):
         buttons = QHBoxLayout()
         self.connect_button = QPushButton("Conectar")
         self.connect_button.setObjectName("Primary")
-        self.connect_button.setIcon(IconSet().qicon("ic_link", 16))
+        self.connect_button.setIcon(IconSet().qicon("ic_link", 16, color="#1B1F27"))
         self.connect_button.clicked.connect(self._on_connect)
         buttons.addWidget(self.connect_button)
         self.cancel_button = QPushButton("Cancelar")

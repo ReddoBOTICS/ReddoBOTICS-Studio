@@ -1,0 +1,231 @@
+{
+  "schema": "reddobotics.model/1",
+  "format_version": "1",
+  "name": "hrv2_simplif_description",
+  "display_name": "HRV2_Simplif",
+  "package_name": "hrv2_simplif_description",
+  "source_urdf": "D:\\ReddoBOTICS\\Robots_propios\\HRV2\\Software\\ReddoBOTICS Studio\\assets\\robot_models\\hrv2_preliminary_test\\model.urdf",
+  "source_sha256": "1fcf266c4595d984c3d7a839f135f5da74efe91c06f94bbf03bffcfddafefe1a",
+  "imported_utc": "2026-12-27T21:49:56+00:00",
+  "urdf": "model.urdf",
+  "urdf_sha256": "6eb884e2bdd2b7908d85262ade4ee93d21e37ff2aa43d08bdcfb903e45b8d74e",
+  "units": "metres",
+  "dof": 6,
+  "joints": [
+    "joint_1",
+    "joint_2",
+    "joint_3",
+    "joint_4",
+    "joint_5",
+    "joint_6"
+  ],
+  "joint_limits": {
+    "joint_1": [
+      -150.000351,
+      150.000351
+    ],
+    "joint_2": [
+      -65.002062,
+      65.002062
+    ],
+    "joint_3": [
+      -120.000281,
+      180.000421
+    ],
+    "joint_4": [
+      -159.998464,
+      159.998464
+    ],
+    "joint_5": [
+      -90.00021,
+      90.00021
+    ],
+    "joint_6": [
+      -180.000421,
+      180.000421
+    ]
+  },
+  "tool_frames": [
+    "tool0"
+  ],
+  "has_tcp_frame": true,
+  "total_bytes": 41299113,
+  "files": [
+    {
+      "path": "meshes/collision/base_link.stl",
+      "sha256": "1c0fecc8cb9612200272097c3ffcdb1daddeded75b40354b09f1ed495de7e179",
+      "bytes": 4456034
+    },
+    {
+      "path": "meshes/collision/link_1.stl",
+      "sha256": "8980a536c657e39d713ac84356c0dc0351279fe685d18049bdad7938317d6746",
+      "bytes": 557084
+    },
+    {
+      "path": "meshes/collision/link_2.stl",
+      "sha256": "88ca6dead105bb9cf51610a0402306a82e3dfea657026b6cc506fad2f6547c0f",
+      "bytes": 2237534
+    },
+    {
+      "path": "meshes/collision/link_3.stl",
+      "sha256": "9b11bc1b7b38d24547af5e2fcf30a786d228253884d6d0efc889c07b4cd20e0b",
+      "bytes": 1808784
+    },
+    {
+      "path": "meshes/collision/link_4.stl",
+      "sha256": "5dacbc4f4616dc2efdee96caf441fa18d7f19a6e46e002b2f57600ccbebb39ee",
+      "bytes": 684834
+    },
+    {
+      "path": "meshes/collision/link_5.stl",
+      "sha256": "2b087e192830992300cbb332e907d26cfa19f8836bc883731c8e186741137f29",
+      "bytes": 856784
+    },
+    {
+      "path": "meshes/collision/link_6.stl",
+      "sha256": "8aec0e352929d4aa99cf1351d808f7d4811529f9e3d31ced76f683cca3ce013c",
+      "bytes": 55684
+    },
+    {
+      "path": "meshes/visual/base_link.mtl",
+      "sha256": "a9cd3b0ed835b526b214c288f1a83989b529f0f553494ff3dd57b76a1a1fcc9f",
+      "bytes": 531
+    },
+    {
+      "path": "meshes/visual/base_link.obj",
+      "sha256": "f9bf3b1773bf553e6c1644478a629cd908b2a508312903d5848b34a3ba1fd7a0",
+      "bytes": 8752617
+    },
+    {
+      "path": "meshes/visual/base_link.vtp",
+      "sha256": "9519dc2bc573918b4c82cdff073dfe7f180762c55733ebae8c594f77b58b1960",
+      "bytes": 1297834
+    },
+    {
+      "path": "meshes/visual/link_1.mtl",
+      "sha256": "a9cd3b0ed835b526b214c288f1a83989b529f0f553494ff3dd57b76a1a1fcc9f",
+      "bytes": 531
+    },
+    {
+      "path": "meshes/visual/link_1.obj",
+      "sha256": "768f4b4e85a49e81de06c8b185dd850dc28b3519d8e585c631153041b79bec8f",
+      "bytes": 3526604
+    },
+    {
+      "path": "meshes/visual/link_1.vtp",
+      "sha256": "c369b34f78b5a406c89077e9b4f0942861f266b250a128020ca6e687b56379cd",
+      "bytes": 530229
+    },
+    {
+      "path": "meshes/visual/link_2.mtl",
+      "sha256": "9f35752be70d3d74317931d98e6385483fa67a106bce4177886f735a10e52495",
+      "bytes": 380
+    },
+    {
+      "path": "meshes/visual/link_2.obj",
+      "sha256": "a259f1ec1614ea5014a15be6ca205ec59f683a860638992a3d4631fb38d9687f",
+      "bytes": 4371191
+    },
+    {
+      "path": "meshes/visual/link_2.vtp",
+      "sha256": "8f8c14b62e4782f0530b3eb5b31311bf11ca681c09771bff077fdd251b2ac337",
+      "bytes": 657954
+    },
+    {
+      "path": "meshes/visual/link_3.mtl",
+      "sha256": "163f121dd8e75d1110af0a58b1f7b51f89b81f796c79964f6cfe479a6a5dabd7",
+      "bytes": 380
+    },
+    {
+      "path": "meshes/visual/link_3.obj",
+      "sha256": "819a7caf5dadd3322fd87a4d623580844d9c5e044d9c37c29f060e5c9d9ed87c",
+      "bytes": 3557649
+    },
+    {
+      "path": "meshes/visual/link_3.vtp",
+      "sha256": "cc0ade0a3a5584fd2a4955cb722fdaf64ab2add67d1c0099c2e09b1128c24362",
+      "bytes": 530688
+    },
+    {
+      "path": "meshes/visual/link_4.mtl",
+      "sha256": "163f121dd8e75d1110af0a58b1f7b51f89b81f796c79964f6cfe479a6a5dabd7",
+      "bytes": 380
+    },
+    {
+      "path": "meshes/visual/link_4.obj",
+      "sha256": "c4fe3da10bc66b632c791e11b0eaa8b6ccb83c6917538e3bf34c5e5820adeac7",
+      "bytes": 4370804
+    },
+    {
+      "path": "meshes/visual/link_4.vtp",
+      "sha256": "6dc7dd740e4b5668027adbb1f522a2b52757d7002228d6e0c2f9d1931a152bbf",
+      "bytes": 660779
+    },
+    {
+      "path": "meshes/visual/link_5.mtl",
+      "sha256": "9f35752be70d3d74317931d98e6385483fa67a106bce4177886f735a10e52495",
+      "bytes": 380
+    },
+    {
+      "path": "meshes/visual/link_5.obj",
+      "sha256": "59d3d9097234d83c3fbba209bd86528c6b4b63a25073b60e041cdcfb37cca1b9",
+      "bytes": 1711568
+    },
+    {
+      "path": "meshes/visual/link_5.vtp",
+      "sha256": "f77d24de001c421e2c1589687ac3eb955cbecac567562057816342376f552d75",
+      "bytes": 252539
+    },
+    {
+      "path": "meshes/visual/link_6.mtl",
+      "sha256": "3f6c22ca921177ad02f8f73af6cccc5d2cd2c75f312b8f7d001f0004b38de734",
+      "bytes": 229
+    },
+    {
+      "path": "meshes/visual/link_6.obj",
+      "sha256": "463c9103edad6788ece808558b8ace774f6bd2a4392881419dce69de9f229cba",
+      "bytes": 365090
+    },
+    {
+      "path": "meshes/visual/link_6.vtp",
+      "sha256": "cba06f321f65892b09a8dfd97c4e11f666c95a6347c82abda4f364c2d5dfa6d5",
+      "bytes": 54018
+    }
+  ],
+  "checksum_sha256": {
+    "model.urdf": "6eb884e2bdd2b7908d85262ade4ee93d21e37ff2aa43d08bdcfb903e45b8d74e",
+    "meshes/collision/base_link.stl": "1c0fecc8cb9612200272097c3ffcdb1daddeded75b40354b09f1ed495de7e179",
+    "meshes/collision/link_1.stl": "8980a536c657e39d713ac84356c0dc0351279fe685d18049bdad7938317d6746",
+    "meshes/collision/link_2.stl": "88ca6dead105bb9cf51610a0402306a82e3dfea657026b6cc506fad2f6547c0f",
+    "meshes/collision/link_3.stl": "9b11bc1b7b38d24547af5e2fcf30a786d228253884d6d0efc889c07b4cd20e0b",
+    "meshes/collision/link_4.stl": "5dacbc4f4616dc2efdee96caf441fa18d7f19a6e46e002b2f57600ccbebb39ee",
+    "meshes/collision/link_5.stl": "2b087e192830992300cbb332e907d26cfa19f8836bc883731c8e186741137f29",
+    "meshes/collision/link_6.stl": "8aec0e352929d4aa99cf1351d808f7d4811529f9e3d31ced76f683cca3ce013c",
+    "meshes/visual/base_link.mtl": "a9cd3b0ed835b526b214c288f1a83989b529f0f553494ff3dd57b76a1a1fcc9f",
+    "meshes/visual/base_link.obj": "f9bf3b1773bf553e6c1644478a629cd908b2a508312903d5848b34a3ba1fd7a0",
+    "meshes/visual/base_link.vtp": "9519dc2bc573918b4c82cdff073dfe7f180762c55733ebae8c594f77b58b1960",
+    "meshes/visual/link_1.mtl": "a9cd3b0ed835b526b214c288f1a83989b529f0f553494ff3dd57b76a1a1fcc9f",
+    "meshes/visual/link_1.obj": "768f4b4e85a49e81de06c8b185dd850dc28b3519d8e585c631153041b79bec8f",
+    "meshes/visual/link_1.vtp": "c369b34f78b5a406c89077e9b4f0942861f266b250a128020ca6e687b56379cd",
+    "meshes/visual/link_2.mtl": "9f35752be70d3d74317931d98e6385483fa67a106bce4177886f735a10e52495",
+    "meshes/visual/link_2.obj": "a259f1ec1614ea5014a15be6ca205ec59f683a860638992a3d4631fb38d9687f",
+    "meshes/visual/link_2.vtp": "8f8c14b62e4782f0530b3eb5b31311bf11ca681c09771bff077fdd251b2ac337",
+    "meshes/visual/link_3.mtl": "163f121dd8e75d1110af0a58b1f7b51f89b81f796c79964f6cfe479a6a5dabd7",
+    "meshes/visual/link_3.obj": "819a7caf5dadd3322fd87a4d623580844d9c5e044d9c37c29f060e5c9d9ed87c",
+    "meshes/visual/link_3.vtp": "cc0ade0a3a5584fd2a4955cb722fdaf64ab2add67d1c0099c2e09b1128c24362",
+    "meshes/visual/link_4.mtl": "163f121dd8e75d1110af0a58b1f7b51f89b81f796c79964f6cfe479a6a5dabd7",
+    "meshes/visual/link_4.obj": "c4fe3da10bc66b632c791e11b0eaa8b6ccb83c6917538e3bf34c5e5820adeac7",
+    "meshes/visual/link_4.vtp": "6dc7dd740e4b5668027adbb1f522a2b52757d7002228d6e0c2f9d1931a152bbf",
+    "meshes/visual/link_5.mtl": "9f35752be70d3d74317931d98e6385483fa67a106bce4177886f735a10e52495",
+    "meshes/visual/link_5.obj": "59d3d9097234d83c3fbba209bd86528c6b4b63a25073b60e041cdcfb37cca1b9",
+    "meshes/visual/link_5.vtp": "f77d24de001c421e2c1589687ac3eb955cbecac567562057816342376f552d75",
+    "meshes/visual/link_6.mtl": "3f6c22ca921177ad02f8f73af6cccc5d2cd2c75f312b8f7d001f0004b38de734",
+    "meshes/visual/link_6.obj": "463c9103edad6788ece808558b8ace774f6bd2a4392881419dce69de9f229cba",
+    "meshes/visual/link_6.vtp": "cba06f321f65892b09a8dfd97c4e11f666c95a6347c82abda4f364c2d5dfa6d5"
+  },
+  "provenance": {
+    "tool": "ReddoBOTICS Estandarizador",
+    "imported_utc": "2026-12-27T21:49:56+00:00"
+  },
+  "warnings": []
+}

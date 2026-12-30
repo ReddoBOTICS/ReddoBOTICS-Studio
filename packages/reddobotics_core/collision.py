@@ -33,7 +33,7 @@ from typing import Mapping, Sequence
 import numpy as np
 
 from .types import CoreError, MeshReadError, Pose
-from .urdf_loader import parse_urdf, parse_visuals, rpy_to_matrix
+from .urdf_loader import parse_collisions, parse_urdf, parse_visuals, rpy_to_matrix
 
 __all__ = [
     "CollisionReport",
@@ -225,7 +225,11 @@ class SimplifiedCollisionModel:
         self._parsed = parse_urdf(urdf_path)
         self._base_dir = Path(urdf_path).resolve().parent
         self.sphere_slices = max(1, int(sphere_slices))
-        visuals, warnings, errors = parse_visuals(urdf_path)
+        collisions, col_warnings, col_errors = parse_collisions(urdf_path)
+        if collisions or col_errors:
+            visuals, warnings, errors = collisions, col_warnings, col_errors
+        else:
+            visuals, warnings, errors = parse_visuals(urdf_path)
         if errors:
             raise CoreError("collision geometry cannot be built: " + "; ".join(errors))
         self.warnings: tuple[str, ...] = tuple(warnings)

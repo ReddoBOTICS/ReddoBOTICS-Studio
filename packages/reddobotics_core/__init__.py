@@ -92,7 +92,9 @@ from .urdf_loader import (
     ParsedUrdf,
     build_model_info,
     matrix_to_rpy,
+    parse_collisions,
     parse_urdf,
+    parse_visuals,
     rpy_to_matrix,
 )
 from .waypoints import Waypoint, WaypointError, WaypointStore, default_waypoints_path
@@ -176,7 +178,9 @@ __all__ = [
     "mm",
     "move_j",
     "move_l",
+    "parse_collisions",
     "parse_urdf",
+    "parse_visuals",
     "rad",
     "read_binary_stl",
     "require_finite",

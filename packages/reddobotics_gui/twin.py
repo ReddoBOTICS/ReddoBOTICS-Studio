@@ -244,6 +244,7 @@ class DigitalTwinWidget(QWidget):
         self._backend = None
         self._urdf_path: Path | None = None
         self._mesh_actors: dict[str, list] = {}
+        self._visual_origins: dict[int, np.ndarray] = {}
         self._frame_actors: dict[str, object] = {}
         self._link_actors: dict[str, list] = {}
         self._state = DataState.UNAVAILABLE
@@ -289,6 +290,36 @@ class DigitalTwinWidget(QWidget):
     def model_path(self) -> Path | None:
         return self._urdf_path
 
+    @staticmethod
+    def _resolve_visual_mesh_path(base_dir: Path, mesh_path: str) -> Path:
+        """Prefer a pre-baked binary ``.vtp`` sibling when present (faster load + per-face RGB)."""
+        declared = base_dir / mesh_path
+        if declared.suffix.lower() != ".vtp":
+            sibling_vtp = declared.with_suffix(".vtp")
+            if sibling_vtp.is_file():
+                return sibling_vtp
+            alt_vtp = base_dir / "meshes" / "vtp" / f"{declared.stem}.vtp"
+            if alt_vtp.is_file():
+                return alt_vtp
+        return declared
+
+    @staticmethod
+    def _mesh_rgb_scalars(mesh) -> tuple[str, str] | None:
+        """Return ``(array_name, preference)`` if ``mesh`` carries embedded RGB/RGBA colors."""
+        for preference, dataset in (("cell", getattr(mesh, "cell_data", None)), ("point", getattr(mesh, "point_data", None))):
+            if dataset is None:
+                continue
+            keys = list(dataset.keys())
+            for target in ("rgba", "rgb"):
+                for name in keys:
+                    if str(name).lower() != target:
+                        continue
+                    arr = dataset[name]
+                    shape = getattr(arr, "shape", ())
+                    if len(shape) == 2 and shape[1] in (3, 4):
+                        return str(name), preference
+        return None
+
     def load_model(self, urdf_path: str | Path, backend_name: str | None = None) -> tuple:
         """Load a URDF and build one actor per visual mesh.
 
@@ -305,20 +336,43 @@ class DigitalTwinWidget(QWidget):
         import pyvista
 
         for visual in visuals:
-            mesh = pyvista.read(str(path.parent / visual.mesh_path))
+            mesh_file = self._resolve_visual_mesh_path(path.parent, visual.mesh_path)
+            mesh = pyvista.read(str(mesh_file))
             if tuple(visual.scale) != (1.0, 1.0, 1.0):
                 mesh.scale(visual.scale, inplace=True)
-            actor = self.plotter.add_mesh(
-                mesh,
-                color=visual.color or "#9AA3B0",
-                smooth_shading=False,
-                reset_camera=False,
-                name=f"{visual.link}:{visual.mesh_path}",
-            )
+            rgb_scalars = self._mesh_rgb_scalars(mesh)
+            if rgb_scalars is not None:
+                scalar_name, preference = rgb_scalars
+                actor = self.plotter.add_mesh(
+                    mesh,
+                    scalars=scalar_name,
+                    rgb=True,
+                    preference=preference,
+                    show_scalar_bar=False,
+                    smooth_shading=False,
+                    reset_camera=False,
+                    name=f"{visual.link}:{visual.mesh_path}",
+                )
+            else:
+                actor = self.plotter.add_mesh(
+                    mesh,
+                    color=visual.color or "#9AA3B0",
+                    smooth_shading=False,
+                    reset_camera=False,
+                    name=f"{visual.link}:{visual.mesh_path}",
+                )
+            origin = np.eye(4)
+            origin[:3, :3] = rpy_to_matrix(visual.origin_rpy)
+            origin[:3, 3] = visual.origin_xyz
+            self._visual_origins[id(actor)] = origin
             self._mesh_actors.setdefault(visual.link, []).append((visual, actor))
             self._link_actors.setdefault(visual.link, []).append(actor)
 
         # Links without a mesh still get a small marker so the chain stays visible.
+        # For models that already carry visual meshes, hide the placeholder sphere on the
+        # virtual TCP frame (e.g. ``tool0``) so it does not protrude from the flange mesh.
+        has_visual_meshes = bool(self._mesh_actors)
+        tcp_frame = getattr(backend.info, "tcp_frame_name", None)
         for link in backend.info.frames:
             if link in self._link_actors:
                 continue
@@ -328,6 +382,11 @@ class DigitalTwinWidget(QWidget):
                 reset_camera=False,
                 name=f"frame:{link}",
             )
+            if has_visual_meshes and link == tcp_frame:
+                try:
+                    marker.SetVisibility(0)
+                except AttributeError:
+                    pass
             self._frame_actors[link] = marker
             self._link_actors.setdefault(link, []).append(marker)
 
@@ -348,6 +407,7 @@ class DigitalTwinWidget(QWidget):
     def clear(self) -> None:
         self.plotter.clear()
         self._mesh_actors.clear()
+        self._visual_origins.clear()
         self._frame_actors.clear()
         self._link_actors.clear()
         self._backend = None
@@ -383,9 +443,12 @@ class DigitalTwinWidget(QWidget):
             if link_pose is None:
                 continue
             for visual, actor in entries:
-                origin = np.eye(4)
-                origin[:3, :3] = rpy_to_matrix(visual.origin_rpy)
-                origin[:3, 3] = visual.origin_xyz
+                origin = self._visual_origins.get(id(actor))
+                if origin is None:
+                    origin = np.eye(4)
+                    origin[:3, :3] = rpy_to_matrix(visual.origin_rpy)
+                    origin[:3, 3] = visual.origin_xyz
+                    self._visual_origins[id(actor)] = origin
                 actor.user_matrix = link_pose.matrix @ origin
         for link, marker in self._frame_actors.items():
             link_pose = poses.get(link)

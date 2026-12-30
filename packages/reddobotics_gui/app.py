@@ -49,7 +49,7 @@ from .event_log import EventLog
 from .session_worker import SessionWorker
 from .shell import MainWindow
 from .simulation import SimulationPlayer
-from .startup import ConnectionScreen, LandingScreen, SplashScreen
+from .startup import ConnectionScreen, LandingScreen, SplashScreen, brand_logo_icon
 from .telemetry import TelemetrySnapshot, serial_label
 from .tokens import DEFAULT_THEME, build_qss
 from .ui_policy import DISCONNECTED, OFFLINE, RobotUiState, UiMode, UiPolicy
@@ -196,6 +196,15 @@ class RobotApp(QObject):
         self._block_live_runner: BlockLiveRunner | None = None
         self._block_live_adapter: object | None = None
         self._block_live_hardware = False
+        #: Estado visual actual de los aros RGB (inferior/izq. y superior/der.) para Bloques y Python.
+        self._led_lower_rgb: tuple[int, int, int] = (0, 0, 0)
+        self._led_upper_rgb: tuple[int, int, int] = (0, 0, 0)
+        self._hw_led_events: list[tuple[float, int, int, int, int]] = []
+        self._hw_led_cursor = 0
+        self._hw_led_started_ms = 0.0
+        self._hw_led_timer = QTimer(self)
+        self._hw_led_timer.setInterval(40)
+        self._hw_led_timer.timeout.connect(self._on_hw_led_tick)
         self._status_seq = 0
         #: Jogging continuo en curso: `("joint", índice, ±1)` o `("cartesian", eje, ±1)`, o ``None``.
         self._jog_hold: tuple[str, object, int] | None = None
@@ -246,7 +255,7 @@ class RobotApp(QObject):
         app = QApplication.instance() or QApplication(self._argv)
         app.setApplicationName("ReddoBOTICS Studio")
         app.setOrganizationName("ReddoBOTICS")
-        app.setWindowIcon(IconSet().qicon("ic_robot_arm", 64))
+        app.setWindowIcon(brand_logo_icon(64))
         if self._show_splash:
             self.show_splash()
         else:
@@ -314,8 +323,10 @@ class RobotApp(QObject):
             return True
         self._stop_blocks_live(send_stop=False)
         self._stop_python_live(send_stop=False)
+        self._stop_hw_led_schedule()
         if self._sim_player is not None and self._sim_player.is_playing():
             self._sim_player.stop()
+        self._reset_led_rings()
         self.show_connection()
         return True
 
@@ -324,8 +335,10 @@ class RobotApp(QObject):
         was_connected = self._mode == UiMode.CONNECTED
         self._stop_blocks_live(send_stop=was_connected)
         self._stop_python_live(send_stop=was_connected)
+        self._stop_hw_led_schedule()
         if self._sim_player is not None and self._sim_player.is_playing():
             self._sim_player.stop()
+        self._reset_led_rings()
         self._timer.stop()
         self._timer.setInterval(POLL_INTERVAL_MS)
         self._wizard_timer.stop()
@@ -738,7 +751,7 @@ class RobotApp(QObject):
         if self.window is None or self._model_loaded() or self._model_auto_attempted:
             return False
         self._model_auto_attempted = True
-        from .model_manager import default_models_root
+        from .model_manager import default_models_root, discover_model_packages
 
         roots: list[Path] = [default_models_root()]
         bundled = bundle_root() / "assets" / "robot_models"
@@ -749,9 +762,7 @@ class RobotApp(QObject):
             self.log.add("RB-MDL-003", detail_fields={"reason": f"no existe {roots[0]}"})
             return False
         for root in existing:
-            for package in sorted(path for path in root.iterdir() if path.is_dir()):
-                if not (package / "manifest.json").is_file():
-                    continue
+            for package in discover_model_packages(root):
                 if self.load_model_package(package):
                     self.log.add(
                         "RB-MDL-005", detail_fields={"name": package.name, "mode": "automático"}
@@ -794,9 +805,7 @@ class RobotApp(QObject):
         panels["stepper"].move_requested.connect(
             lambda steps, speed: self._to_worker("move_stepper", steps, speed)
         )
-        panels["rgb"].led_requested.connect(
-            lambda ring, r, g, b: self._to_worker("set_led", ring, r, g, b)
-        )
+        panels["rgb"].led_requested.connect(self.on_rgb_led_requested)
         panels["calibration"].read_requested.connect(lambda: self._to_worker("read_calibration"))
         # La tabla del panel entrega **números**; quien los convierte en una `CalibrationSet`
         # validada es la aplicación, en un solo sitio, y la escritura pasa por el mismo camino que
@@ -872,6 +881,7 @@ class RobotApp(QObject):
         window.view_reset_requested.connect(self.on_view_reset_requested)
         window.twin_sync_requested.connect(self.on_twin_sync_requested)
         # El modelo del robot viene con el repositorio: se carga solo para no importarlo a mano.
+        self._sync_led_indicators()
         self._load_default_model()
         self._refresh_waypoints()
 
@@ -1167,6 +1177,89 @@ class RobotApp(QObject):
             return
         getattr(self._worker, name)(*args)
 
+    # ------------------------------------------------------------------ aros RGB (Bloques y Python)
+    def on_rgb_led_requested(self, ring: int, red: int, green: int, blue: int) -> None:
+        """Panel RGB manual: actualiza el indicador compartido y envía el comando al robot."""
+        self._stop_hw_led_schedule()
+        self._update_led_rings(ring, red, green, blue)
+        self._to_worker("set_led", int(ring), int(red), int(green), int(blue))
+
+    @Slot(int, int, int, int)
+    def _update_led_rings(self, ring: int, red: int, green: int, blue: int) -> None:
+        color = (
+            max(0, min(255, int(red))),
+            max(0, min(255, int(green))),
+            max(0, min(255, int(blue))),
+        )
+        r_idx = int(ring)
+        if r_idx == 0:
+            self._led_lower_rgb = color
+        elif r_idx == 1:
+            self._led_upper_rgb = color
+        else:
+            self._led_lower_rgb = color
+            self._led_upper_rgb = color
+        self._sync_led_indicators()
+
+    def _reset_led_rings(self) -> None:
+        self._led_lower_rgb = (0, 0, 0)
+        self._led_upper_rgb = (0, 0, 0)
+        self._sync_led_indicators()
+
+    def _sync_led_indicators(self) -> None:
+        if self.window is None:
+            return
+        for key in ("blocks", "python"):
+            panel = self.window.panels.get(key)
+            if panel is not None and hasattr(panel, "set_rgb_rings"):
+                panel.set_rgb_rings(self._led_lower_rgb, self._led_upper_rgb)
+
+    def led_ring_colors(self) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+        """Último color conocido de los aros (inferior/izq., superior/der.)."""
+        return (self._led_lower_rgb, self._led_upper_rgb)
+
+    def _start_hw_led_schedule(self, playback_steps) -> None:
+        """Replica en el indicador los cambios de LED de un programa estático RBWF en ejecución."""
+        self._stop_hw_led_schedule()
+        events: list[tuple[float, int, int, int, int]] = []
+        clock_ms = 0.0
+        for step in playback_steps:
+            kind = step[0]
+            if kind == "wait":
+                clock_ms += max(0.0, float(step[1]) * 1000.0)
+            elif kind == "move":
+                clock_ms += max(0.0, float(step[2]) * 1000.0)
+            elif kind == "led":
+                events.append((clock_ms, int(step[1]), int(step[2]), int(step[3]), int(step[4])))
+        if not events:
+            return
+        self._hw_led_events = events
+        self._hw_led_cursor = 0
+        self._hw_led_started_ms = time.monotonic() * 1000.0
+        self._on_hw_led_tick()
+        if self._hw_led_cursor < len(self._hw_led_events):
+            self._hw_led_timer.start()
+
+    def _stop_hw_led_schedule(self) -> None:
+        self._hw_led_timer.stop()
+        self._hw_led_events = []
+        self._hw_led_cursor = 0
+
+    def _on_hw_led_tick(self) -> None:
+        if not self._hw_led_events:
+            self._hw_led_timer.stop()
+            return
+        elapsed = (time.monotonic() * 1000.0) - self._hw_led_started_ms
+        while (
+            self._hw_led_cursor < len(self._hw_led_events)
+            and self._hw_led_events[self._hw_led_cursor][0] <= elapsed
+        ):
+            _, ring, red, green, blue = self._hw_led_events[self._hw_led_cursor]
+            self._update_led_rings(ring, red, green, blue)
+            self._hw_led_cursor += 1
+        if self._hw_led_cursor >= len(self._hw_led_events):
+            self._hw_led_timer.stop()
+
     # ------------------------------------------------------------------ simulación (offline)
     def _simulation_player(self) -> SimulationPlayer | None:
         if self.window is None:
@@ -1176,6 +1269,7 @@ class RobotApp(QObject):
             self._sim_player.step_started.connect(
                 lambda note: self.log.add("RB-SIM-001", detail_fields={"detail": note})
             )
+            self._sim_player.led_changed.connect(self._update_led_rings)
             self._sim_player.active_path_changed.connect(self._on_simulation_active_path_changed)
             self._sim_player.finished.connect(self._on_simulation_finished)
         return self._sim_player
@@ -1761,6 +1855,12 @@ class RobotApp(QObject):
                 })
                 return
             self._to_worker("probe_compiled_program")
+            try:
+                playback = program.simulate_steps(panel.waypoint_degrees())
+            except BlockError:
+                playback = ()
+            if playback:
+                self._start_hw_led_schedule(playback)
             return
         if not self.policy().can_jog():
             self.log.add("RB-PRG-003", detail_fields={
@@ -2558,6 +2658,7 @@ class RobotApp(QObject):
         """
         self._local_emergency = True
         self._stop_blocks_live(send_stop=False)
+        self._stop_hw_led_schedule()
         self._to_worker("stop_program")
         self.on_program_stop_simulation_requested()  # una simulación en curso también se corta
         self.log.add("RB-SAF-001", detail_fields={"source": "botón de la interfaz"})
@@ -2595,6 +2696,8 @@ class RobotApp(QObject):
         self._apply_policy()
 
     def disconnect(self) -> None:
+        self._stop_hw_led_schedule()
+        self._reset_led_rings()
         if self._worker is not None:
             self._worker.close()
         self.log.add("RB-LNK-007", detail_fields={})
@@ -3090,6 +3193,7 @@ class _TwinLiveAdapter:
         self.log_note(f"simulación: salida {output_id} → {'ON' if level else 'OFF'}")
 
     def set_led(self, ring: int, red: int, green: int, blue: int) -> None:
+        self._app._update_led_rings(ring, red, green, blue)
         self.log_note(f"simulación: LED aro {ring} ({red},{green},{blue})")
 
     def move_stepper(self, steps: int, speed_steps_s: int) -> None:
@@ -3266,6 +3370,7 @@ class _HardwareLiveAdapter:
         self._app._to_worker("set_output", int(output_id), bool(level))
 
     def set_led(self, ring: int, red: int, green: int, blue: int) -> None:
+        self._app._update_led_rings(ring, red, green, blue)
         self._app._to_worker("set_led", int(ring), int(red), int(green), int(blue))
 
     def move_stepper(self, steps: int, speed_steps_s: int) -> None:

@@ -1941,6 +1941,15 @@ class BlockCanvasScene(QGraphicsScene):
         self.set_workspace(new_ws, record_undo=True)
         return True
 
+    def remove_variable(self, name: str) -> bool:
+        clean = str(name).strip()
+        if not clean or clean not in self._workspace.variables:
+            return False
+        remaining = tuple(v for v in self._workspace.variables if v != clean)
+        new_ws = replace(self._workspace, variables=remaining)
+        self.set_workspace(new_ws, record_undo=True)
+        return True
+
     def can_undo(self) -> bool:
         return bool(self._undo_stack)
 
@@ -2989,6 +2998,8 @@ class _PaletteBlockTile(QWidget):
 class _PaletteExprTile(QWidget):
     """Ficha ovalada (número/variable) o hexagonal (booleano) arrastrable hacia huecos."""
 
+    delete_requested = Signal(str)
+
     def __init__(self, spec: ExprSpec, theme: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.spec = spec
@@ -2997,9 +3008,31 @@ class _PaletteExprTile(QWidget):
         self.setFixedHeight(32)
         self.setMinimumWidth(144)
         self.setCursor(Qt.CursorShape.OpenHandCursor)
-        self.setToolTip(
-            f"Arrastra «{spec.title}» dentro de un hueco del lienzo (o haz clic derecho en el hueco)"
-        )
+        if spec.expr.kind is ExprKind.VAR:
+            self.setToolTip(
+                f"Arrastra «{spec.title}» dentro de un hueco del lienzo · Clic derecho para eliminar variable"
+            )
+        else:
+            self.setToolTip(
+                f"Arrastra «{spec.title}» dentro de un hueco del lienzo (o haz clic derecho en el hueco)"
+            )
+
+    def _build_context_menu(self) -> QMenu | None:
+        if self.spec.expr.kind is not ExprKind.VAR:
+            return None
+        var_name = str(self.spec.expr.name)
+        menu = QMenu(self)
+        act_delete = menu.addAction("Eliminar variable")
+        act_delete.triggered.connect(lambda _checked=False, n=var_name: self.delete_requested.emit(n))
+        return menu
+
+    def contextMenuEvent(self, event) -> None:  # noqa: N802
+        menu = self._build_context_menu()
+        if menu is None:
+            super().contextMenuEvent(event)
+            return
+        menu.exec(event.globalPos())
+        event.accept()
 
     def set_theme(self, theme: str) -> None:
         self._theme = theme
@@ -3064,6 +3097,7 @@ class BlockPalettePanel(QWidget):
 
     quick_add_requested = Signal(object)
     variable_create_requested = Signal(str)
+    variable_delete_requested = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -3177,6 +3211,7 @@ class BlockPalettePanel(QWidget):
                         ExprSpec(category="variables", title=var_name, expr=expr_var(var_name)),
                         self._theme,
                     )
+                    tile.delete_requested.connect(self.variable_delete_requested.emit)
                     self._expr_tiles.append(tile)
                     self._drawer_layout.addWidget(tile)
 
@@ -3228,6 +3263,7 @@ class BlockVisualEditor(QWidget):
 
         self.palette.quick_add_requested.connect(self.scene.quick_append_spec)
         self.palette.variable_create_requested.connect(self.scene.add_variable)
+        self.palette.variable_delete_requested.connect(self.scene.remove_variable)
         self.scene.workspace_changed.connect(self._on_scene_changed)
 
         layout.addWidget(self.palette)

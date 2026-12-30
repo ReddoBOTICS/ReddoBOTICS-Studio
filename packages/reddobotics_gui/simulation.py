@@ -29,6 +29,7 @@ class SimulationPlayer(QObject):
     finished = Signal()
     step_started = Signal(str)  # descripción del paso que empieza (para el registro)
     active_path_changed = Signal(object)  # ruta del bloque ejecutándose o None
+    led_changed = Signal(int, int, int, int)  # (aro, r, g, b) para sincronizar indicadores RGB
 
     def __init__(self, twin, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -39,8 +40,10 @@ class SimulationPlayer(QObject):
         self._frames: list[tuple[float, tuple[float, ...]]] = []  # (tiempo acumulado, q_model)
         self._notes: list[tuple[float, str]] = []  # marcas informativas para pasos sin hardware
         self._path_events: list[tuple[float, object]] = []
+        self._led_events: list[tuple[float, int, int, int, int]] = []
         self._note_cursor = 0
         self._path_cursor = 0
+        self._led_cursor = 0
         self._cursor = 0
         self._elapsed_ms = 0
         self._playing = False
@@ -59,8 +62,10 @@ class SimulationPlayer(QObject):
         self._frames = []
         self._notes = []
         self._path_events = []
+        self._led_events = []
         self._note_cursor = 0
         self._path_cursor = 0
+        self._led_cursor = 0
         self._cursor = 0
         self._elapsed_ms = 0
         if had_paths:
@@ -90,6 +95,7 @@ class SimulationPlayer(QObject):
         frames: list[tuple[float, tuple[float, ...]]] = [(0.0, current)]
         notes: list[tuple[float, str]] = []
         path_events: list[tuple[float, object]] = []
+        led_events: list[tuple[float, int, int, int, int]] = []
         clock_ms = 0.0
         for idx, step in enumerate(steps):
             if step_paths is not None and idx < len(step_paths):
@@ -121,7 +127,9 @@ class SimulationPlayer(QObject):
                 )
                 continue
             if step[0] == "led":
-                notes.append((clock_ms, f"simulación: LED aro {int(step[1])} ({step[2]},{step[3]},{step[4]})"))
+                ring, red, green, blue = int(step[1]), int(step[2]), int(step[3]), int(step[4])
+                notes.append((clock_ms, f"simulación: LED aro {ring} ({red},{green},{blue})"))
+                led_events.append((clock_ms, ring, red, green, blue))
                 continue
             _kind, joint_deg, duration_s = step
             target = tuple(float(value) for value in joint_deg_to_model(joint_deg))
@@ -137,7 +145,7 @@ class SimulationPlayer(QObject):
                 frames.append((clock_ms + duration_ms * fraction, q))
             clock_ms += duration_ms
             current = target
-        return self._start(frames, notes=notes, path_events=path_events)
+        return self._start(frames, notes=notes, path_events=path_events, led_events=led_events)
 
     # ------------------------------------------------------------------ interno
     def _start(
@@ -146,6 +154,7 @@ class SimulationPlayer(QObject):
         *,
         notes: list[tuple[float, str]] = (),
         path_events: list[tuple[float, object]] = (),
+        led_events: list[tuple[float, int, int, int, int]] = (),
     ) -> bool:
         self.stop()
         if not frames:
@@ -158,8 +167,10 @@ class SimulationPlayer(QObject):
         self._frames = frames
         self._notes = list(notes)
         self._path_events = list(path_events)
+        self._led_events = list(led_events)
         self._note_cursor = 0
         self._path_cursor = 0
+        self._led_cursor = 0
         self._cursor = 0
         self._elapsed_ms = 0
         self._playing = True
@@ -172,6 +183,13 @@ class SimulationPlayer(QObject):
         while self._note_cursor < len(self._notes) and self._notes[self._note_cursor][0] <= self._elapsed_ms:
             self.step_started.emit(self._notes[self._note_cursor][1])
             self._note_cursor += 1
+        while (
+            self._led_cursor < len(self._led_events)
+            and self._led_events[self._led_cursor][0] <= self._elapsed_ms
+        ):
+            _, ring, red, green, blue = self._led_events[self._led_cursor]
+            self.led_changed.emit(ring, red, green, blue)
+            self._led_cursor += 1
         while (
             self._path_cursor < len(self._path_events)
             and self._path_events[self._path_cursor][0] <= self._elapsed_ms

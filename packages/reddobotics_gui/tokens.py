@@ -513,6 +513,11 @@ QFrame#BlockLiveStrip {{
     border: 1px solid {v["color-border-subtle"]};
     border-radius: 6px;
 }}
+QFrame#BlockLiveStrip QLabel,
+QFrame#BlockLiveStrip QWidget#BlockLiveInline {{
+    background-color: transparent;
+    border: none;
+}}
 QPushButton#BlockSimInputBtn {{
     padding: 2px 8px;
     font-size: 11px;

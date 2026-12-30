@@ -20,6 +20,8 @@ from pathlib import Path
 
 from reddobotics_core import bundle_root, runtime_root
 
+from .tokens import DEFAULT_THEME, token
+
 __all__ = [
     "CONTRACT_STROKE_WIDTH",
     "CONTRACT_VIEWBOX",
@@ -27,7 +29,15 @@ __all__ = [
     "IconInfo",
     "IconSet",
     "default_icons_root",
+    "icon_color_for_theme",
 ]
+
+
+def icon_color_for_theme(theme: str = DEFAULT_THEME) -> str:
+    """Color de los iconos SVG según el tema: `#FFC000` en oscuro, tinta oscura en claro."""
+    if theme == "dark":
+        return token("color-brand-primary", "dark")
+    return token("color-text-primary", theme)
 
 CONTRACT_VIEWBOX = "0 0 24 24"
 CONTRACT_STROKE_WIDTH = "1.5"
@@ -142,16 +152,34 @@ class IconSet:
         self._cache[name] = text
         return text
 
-    def qicon(self, name: str, size: int = 24):
-        """``QIcon`` desde el SVG del contrato. Requiere PySide6 (se importa aquí a propósito)."""
-        from PySide6.QtCore import QByteArray
+    def qicon(
+        self,
+        name: str,
+        size: int = 24,
+        *,
+        color: str | None = None,
+        theme: str | None = None,
+    ):
+        """``QIcon`` desde el SVG del contrato con fondo transparente y color acorde al tema."""
+        from PySide6.QtCore import QByteArray, Qt
         from PySide6.QtGui import QIcon, QPainter, QPixmap
         from PySide6.QtSvg import QSvgRenderer
 
-        renderer = QSvgRenderer(QByteArray(self.svg(name).encode("utf-8")))
+        resolved_color = (
+            color
+            if color is not None
+            else (
+                icon_color_for_theme(theme)
+                if theme is not None
+                else token("color-text-primary", DEFAULT_THEME)
+            )
+        )
+        svg_text = self.svg(name).replace("currentColor", resolved_color)
+        renderer = QSvgRenderer(QByteArray(svg_text.encode("utf-8")))
         pixmap = QPixmap(size, size)
-        pixmap.fill()  # fondo transparente: el contrato prohíbe fondos en el archivo
+        pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         renderer.render(painter)
         painter.end()
         return QIcon(pixmap)

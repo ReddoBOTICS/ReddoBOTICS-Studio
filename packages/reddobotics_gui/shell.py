@@ -381,10 +381,10 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(12, 4, 12, 4)
         layout.setSpacing(8)
 
-        logo = QLabel()
-        logo.setPixmap(self._icons.qicon("ic_robot_arm", 20).pixmap(20, 20))
-        logo.setToolTip("ReddoBOTICS Studio")
-        layout.addWidget(logo)
+        self._topbar_logo = QLabel()
+        self._topbar_logo.setPixmap(self._icons.qicon("ic_robot_arm", 20, theme=self._theme).pixmap(20, 20))
+        self._topbar_logo.setToolTip("ReddoBOTICS Studio")
+        layout.addWidget(self._topbar_logo)
 
         title = QLabel("ReddoBOTICS Studio")
         title.setObjectName("PanelTitle")
@@ -393,9 +393,10 @@ class MainWindow(QMainWindow):
         self.mode_chip = StateChip("SIMULACIÓN OFFLINE", "ChipOffline")
         layout.addWidget(self.mode_chip)
 
+        self._mode_switch_icon_name = "ic_plug"
         self.mode_switch_button = QPushButton("Robot físico")
         self.mode_switch_button.setObjectName("BlockActionBtn")
-        self.mode_switch_button.setIcon(self._icons.qicon("ic_plug", 16))
+        self.mode_switch_button.setIcon(self._icons.qicon("ic_plug", 16, theme=self._theme))
         self.mode_switch_button.setAccessibleName("Cambiar modo")
         self.mode_switch_button.setToolTip(
             "Cambiar de simulación offline a conexión con el robot físico"
@@ -497,7 +498,9 @@ class MainWindow(QMainWindow):
 
         self.emergency_button = QPushButton("EMERGENCIA")
         self.emergency_button.setObjectName("Emergency")
-        self.emergency_button.setIcon(self._icons.qicon("ic_emergency_stop_filled", 16))
+        self.emergency_button.setIcon(
+            self._icons.qicon("ic_emergency_stop_filled", 16, color="#FFFFFF")
+        )
         self.emergency_button.setToolTip(
             "Parada de emergencia: informa al robot y bloquea todo el movimiento"
         )
@@ -685,7 +688,10 @@ class MainWindow(QMainWindow):
         if mode == UiMode.CONNECTED:
             self.mode_chip.set_state("CONECTADO AL ROBOT", "ChipOk")
             self.mode_switch_button.setText("Simulación")
-            self.mode_switch_button.setIcon(self._icons.qicon("ic_simulation", 16))
+            self._mode_switch_icon_name = "ic_simulation"
+            self.mode_switch_button.setIcon(
+                self._icons.qicon("ic_simulation", 16, theme=self._theme)
+            )
             self.mode_switch_button.setToolTip(
                 "Cambiar de robot físico a simulación offline (con confirmación)"
             )
@@ -693,14 +699,20 @@ class MainWindow(QMainWindow):
             # El robot sigue ahí: no se dice «offline» para no confundirlo con una simulación.
             self.mode_chip.set_state("SIN CONEXIÓN AL ROBOT", "ChipAttention")
             self.mode_switch_button.setText("Simulación")
-            self.mode_switch_button.setIcon(self._icons.qicon("ic_simulation", 16))
+            self._mode_switch_icon_name = "ic_simulation"
+            self.mode_switch_button.setIcon(
+                self._icons.qicon("ic_simulation", 16, theme=self._theme)
+            )
             self.mode_switch_button.setToolTip(
                 "Cambiar a simulación offline (con confirmación)"
             )
         else:
             self.mode_chip.set_state("SIMULACIÓN OFFLINE", "ChipOffline")
             self.mode_switch_button.setText("Robot físico")
-            self.mode_switch_button.setIcon(self._icons.qicon("ic_plug", 16))
+            self._mode_switch_icon_name = "ic_plug"
+            self.mode_switch_button.setIcon(
+                self._icons.qicon("ic_plug", 16, theme=self._theme)
+            )
             self.mode_switch_button.setToolTip(
                 "Cambiar de simulación offline a robot físico (con confirmación)"
             )
@@ -784,9 +796,30 @@ class MainWindow(QMainWindow):
     def apply_theme(self, theme: str) -> None:
         self._theme = theme
         self.setStyleSheet(build_qss(theme))
+        self._refresh_icons()
         for panel in self.panels.values():
             if hasattr(panel, "apply_theme"):
                 panel.apply_theme(theme)
+
+    def _refresh_icons(self) -> None:
+        """Regenera los iconos SVG con fondo transparente y color acorde al tema activo."""
+        theme = self._theme
+        self._topbar_logo.setPixmap(self._icons.qicon("ic_robot_arm", 20, theme=theme).pixmap(20, 20))
+        self.mode_switch_button.setIcon(
+            self._icons.qicon(self._mode_switch_icon_name, 16, theme=theme)
+        )
+        self.model_button.setIcon(self._icons.qicon("ic_robot_arm", 20, theme=theme))
+        self.grid_button.setIcon(self._icons.qicon("ic_grid", 20, theme=theme))
+        self.view_reset_button.setIcon(self._icons.qicon("ic_view_reset", 20, theme=theme))
+        self.twin_sync_button.setIcon(self._icons.qicon("ic_refresh", 20, theme=theme))
+        self.dock_button.setIcon(self._icons.qicon("ic_workflow", 20, theme=theme))
+        self.theme_button.setIcon(self._icons.qicon("ic_theme", 20, theme=theme))
+        self.emergency_button.setIcon(
+            self._icons.qicon("ic_emergency_stop_filled", 16, color="#FFFFFF")
+        )
+        for key, button in self._rail_buttons.items():
+            icon_name = getattr(self.panels[key], "icon_name", "ic_robot_arm")
+            button.setIcon(self._icons.qicon(icon_name, 20, theme=theme))
 
     def current_theme(self) -> str:
         return self._theme

@@ -493,7 +493,7 @@ class CalibrationWizard(QDialog):
         # cada eje y viendo qué barra se mueve.
         scan_row = QHBoxLayout()
         self.scan_button = QPushButton("Detectar servos")
-        self.scan_button.setIcon(self._icons.qicon("ic_diagnostics", 16))
+        self.scan_button.setIcon(self._icons.qicon("ic_diagnostics", 16, theme=self._theme))
         self.scan_button.setToolTip(
             "Barrido del bus (SERVO_SCAN): rellena los IDs de los servos que respondan, en orden "
             "ascendente. Comprueba después moviendo cada eje."
@@ -511,7 +511,7 @@ class CalibrationWizard(QDialog):
         actions = QHBoxLayout()
         self.record_button = QPushButton("Grabar rangos")
         self.record_button.setObjectName("Primary")
-        self.record_button.setIcon(self._icons.qicon("ic_play", 16))
+        self.record_button.setIcon(self._icons.qicon("ic_play", 16, color="#1B1F27"))
         self.record_button.clicked.connect(self.toggle_recording)
         actions.addWidget(self.record_button)
         self.reset_button = QPushButton("Reiniciar captura")
@@ -519,7 +519,7 @@ class CalibrationWizard(QDialog):
         actions.addWidget(self.reset_button)
         actions.addStretch(1)
         self.save_button = QPushButton("Guardar calibración")
-        self.save_button.setIcon(self._icons.qicon("ic_save", 16))
+        self.save_button.setIcon(self._icons.qicon("ic_save", 16, theme=self._theme))
         self.save_button.setToolTip(
             "Escribe la calibración en la memoria del robot (AT24C256), la relee para verificarla "
             "y guarda una copia local en Calibraciones/."

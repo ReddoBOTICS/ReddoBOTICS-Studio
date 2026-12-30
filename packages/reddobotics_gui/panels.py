@@ -11,7 +11,7 @@ Reglas que siguen todos los paneles:
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -84,6 +84,7 @@ __all__ = [
     "ProgramsPanel",
     "PythonPanel",
     "RgbPanel",
+    "RgbRingsIndicator",
     "Sparkline",
     "StepperPanel",
     "TelemetryPanel",
@@ -193,7 +194,7 @@ class TelemetryPanel(PanelBase):
         link_row = QHBoxLayout()
         self.reconnect_button = QPushButton("Reconectar")
         self.reconnect_button.setObjectName("Primary")
-        self.reconnect_button.setIcon(self._icons.qicon("ic_plug", 16))
+        self.reconnect_button.setIcon(self._icons.qicon("ic_plug", 16, color="#1B1F27"))
         self.reconnect_button.setToolTip(
             "Volver a abrir el último puerto del robot y rehacer el handshake. "
             "No mueve ninguna articulación."
@@ -248,6 +249,11 @@ class TelemetryPanel(PanelBase):
         self._add_stretch()
 
     # ------------------------------------------------------------------ enlace
+    def apply_theme(self, theme: str) -> None:
+        self.reconnect_button.setIcon(self._icons.qicon("ic_plug", 16, color="#1B1F27"))
+        self.refresh_ports_button.setIcon(self._icons.qicon("ic_refresh", 16, theme=theme))
+        self.servo_scan_button.setIcon(self._icons.qicon("ic_diagnostics", 16, theme=theme))
+
     def set_port(self, port: str) -> None:
         """Puerto del robot que se está usando (o el último que se intentó)."""
         self._port = port or ""
@@ -2004,14 +2010,177 @@ def _build_reference_menu(
     return menu
 
 
-class _SimulatedInputsStrip(QFrame):
-    """Tira compacta reutilizable para simular entradas digitales (`IN1`/`IN2`/`GRIPPER_IN`) offline."""
+def _clamp_rgb_tuple(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
+    return (
+        max(0, min(255, int(rgb[0]))),
+        max(0, min(255, int(rgb[1]))),
+        max(0, min(255, int(rgb[2]))),
+    )
+
+
+def _format_rgb_short(rgb: tuple[int, int, int]) -> str:
+    r, g, b = rgb
+    if r == 0 and g == 0 and b == 0:
+        return "apagado"
+    return f"#{r:02X}{g:02X}{b:02X}"
+
+
+class _SplitRgbCircle(QWidget):
+    """Círculo partido verticalmente: mitad izquierda = aro inferior, mitad derecha = aro superior."""
+
+    def __init__(self, parent: QWidget | None = None, diameter: int = 24) -> None:
+        super().__init__(parent)
+        self._diameter = int(diameter)
+        self._lower: tuple[int, int, int] = (0, 0, 0)
+        self._upper: tuple[int, int, int] = (0, 0, 0)
+        self._theme = DEFAULT_THEME
+        size = self._diameter + 4
+        self.setFixedSize(size, size)
+
+    def lower_color(self) -> tuple[int, int, int]:
+        return self._lower
+
+    def upper_color(self) -> tuple[int, int, int]:
+        return self._upper
+
+    def set_colors(
+        self, lower: tuple[int, int, int], upper: tuple[int, int, int]
+    ) -> None:
+        new_lower = _clamp_rgb_tuple(lower)
+        new_upper = _clamp_rgb_tuple(upper)
+        if self._lower == new_lower and self._upper == new_upper:
+            return
+        self._lower = new_lower
+        self._upper = new_upper
+        self.update()
+
+    def set_theme(self, theme: str) -> None:
+        self._theme = theme
+        self.update()
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt naming convention
+        size = self._diameter + 4
+        return QSize(size, size)
+
+    def _fill_color(self, rgb: tuple[int, int, int]) -> QColor:
+        if rgb == (0, 0, 0):
+            # LED apagado: gris carbón sutil para distinguirse del fondo en tema claro y oscuro.
+            return QColor("#252B36")
+        return QColor(rgb[0], rgb[1], rgb[2])
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt naming convention
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        d = float(self._diameter)
+        left = (self.width() - d) / 2.0
+        top = (self.height() - d) / 2.0
+        rect = QRectF(left, top, d, d)
+
+        # Mitad izquierda (90° -> 270°, sentido antihorario): aro inferior.
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self._fill_color(self._lower))
+        painter.drawPie(rect, 90 * 16, 180 * 16)
+
+        # Mitad derecha (270° -> 90°, sentido antihorario): aro superior.
+        painter.setBrush(self._fill_color(self._upper))
+        painter.drawPie(rect, -90 * 16, 180 * 16)
+
+        # Línea divisoria vertical y borde exterior nítidos (visibles incluso con blanco o apagado).
+        border = QColor(token("color-text-muted", self._theme))
+        border.setAlpha(185)
+        painter.setPen(QPen(border, 1.25))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        cx = rect.center().x()
+        painter.drawLine(QPointF(cx, rect.top() + 0.5), QPointF(cx, rect.bottom() - 0.5))
+        painter.drawEllipse(rect)
+
+
+class RgbRingsIndicator(QWidget):
+    """Indicador visual de los aros RGB: círculo partido verticalmente (izq. inferior / der. superior)."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setObjectName("BlockLiveStrip")
+        self.setObjectName("BlockLiveInline")
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(6, 3, 6, 3)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(5)
+
+        title = QLabel("Aros RGB:")
+        title.setObjectName("SectionLabel")
+        layout.addWidget(title)
+
+        left_lbl = QLabel("Inf")
+        left_lbl.setObjectName("Meta")
+        left_lbl.setToolTip("Mitad izquierda: aro inferior (LEDs 1–40)")
+        layout.addWidget(left_lbl)
+
+        self.circle = _SplitRgbCircle(self, diameter=22)
+        layout.addWidget(self.circle)
+
+        right_lbl = QLabel("Sup")
+        right_lbl.setObjectName("Meta")
+        right_lbl.setToolTip("Mitad derecha: aro superior (LEDs 41–65)")
+        layout.addWidget(right_lbl)
+
+        self._lower: tuple[int, int, int] = (0, 0, 0)
+        self._upper: tuple[int, int, int] = (0, 0, 0)
+        self._refresh_text()
+
+    def lower_color(self) -> tuple[int, int, int]:
+        return self._lower
+
+    def upper_color(self) -> tuple[int, int, int]:
+        return self._upper
+
+    def set_colors(
+        self, lower: tuple[int, int, int], upper: tuple[int, int, int]
+    ) -> None:
+        self._lower = _clamp_rgb_tuple(lower)
+        self._upper = _clamp_rgb_tuple(upper)
+        self.circle.set_colors(self._lower, self._upper)
+        self._refresh_text()
+
+    def set_ring_color(self, ring: int, red: int, green: int, blue: int) -> None:
+        """Actualiza aro 0 (inferior/izq.), 1 (superior/der.) o 2 (ambos)."""
+        color = _clamp_rgb_tuple((red, green, blue))
+        r_idx = int(ring)
+        if r_idx == 0:
+            self.set_colors(color, self._upper)
+        elif r_idx == 1:
+            self.set_colors(self._lower, color)
+        else:
+            self.set_colors(color, color)
+
+    def reset(self) -> None:
+        self.set_colors((0, 0, 0), (0, 0, 0))
+
+    def apply_theme(self, theme: str) -> None:
+        self.circle.set_theme(theme)
+
+    def _refresh_text(self) -> None:
+        low_txt = _format_rgb_short(self._lower)
+        up_txt = _format_rgb_short(self._upper)
+        tip = (
+            "Aros RGB del robot\n"
+            f"Izquierda (aro inferior): {low_txt} ({self._lower[0]}, {self._lower[1]}, {self._lower[2]})\n"
+            f"Derecha (aro superior): {up_txt} ({self._upper[0]}, {self._upper[1]}, {self._upper[2]})"
+        )
+        self.setToolTip(tip)
+        self.circle.setToolTip(tip)
+        self.setAccessibleName(
+            f"Aros RGB: inferior {low_txt}, superior {up_txt}"
+        )
+
+
+class _SimulatedInputsStrip(QWidget):
+    """Controles compactos para simular entradas digitales (`IN1`/`IN2`/`GRIPPER_IN`) offline."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("BlockLiveInline")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
         lbl = QLabel("Entradas simuladas:")
         lbl.setObjectName("SectionLabel")
@@ -2030,7 +2199,6 @@ class _SimulatedInputsStrip(QFrame):
             )
             layout.addWidget(btn)
             self._buttons[input_id] = btn
-        layout.addStretch(1)
 
     def values(self) -> dict[int, bool]:
         return {idx: btn.isChecked() for idx, btn in self._buttons.items()}
@@ -2039,6 +2207,23 @@ class _SimulatedInputsStrip(QFrame):
         btn = self._buttons.get(int(input_id))
         if btn is not None:
             btn.setChecked(bool(high))
+
+
+def _build_live_io_rgb_strip(
+    parent: QWidget,
+) -> tuple[QFrame, _SimulatedInputsStrip, RgbRingsIndicator]:
+    """Barra única compartida: entradas simuladas a la izquierda (offline) y aros RGB a la derecha."""
+    bar = QFrame(parent)
+    bar.setObjectName("BlockLiveStrip")
+    layout = QHBoxLayout(bar)
+    layout.setContentsMargins(6, 2, 8, 2)
+    layout.setSpacing(8)
+    sim_io = _SimulatedInputsStrip(bar)
+    layout.addWidget(sim_io)
+    layout.addStretch(1)
+    rgb = RgbRingsIndicator(bar)
+    layout.addWidget(rgb)
+    return bar, sim_io, rgb
 
 
 class BlocksPanel(PanelBase):
@@ -2146,10 +2331,10 @@ class BlocksPanel(PanelBase):
         info_row.addWidget(self._summary)
         self._layout.addLayout(info_row)
 
-        # --- Tira compacta de entradas simuladas (solo offline) y monitor de variables ---
-        self._sim_io_bar = _SimulatedInputsStrip(self)
+        # --- Tira única: entradas simuladas (izquierda, solo offline) + aros RGB (derecha, siempre) ---
+        self._io_rgb_bar, self._sim_io_bar, self.rgb_indicator = _build_live_io_rgb_strip(self)
         self._sim_input_buttons = self._sim_io_bar._buttons
-        self._layout.addWidget(self._sim_io_bar)
+        self._layout.addWidget(self._io_rgb_bar)
 
         self._var_bar = QFrame()
         self._var_bar.setObjectName("BlockLiveStrip")
@@ -2249,8 +2434,21 @@ class BlocksPanel(PanelBase):
         self._refresh_status()
         return loaded
 
+    def set_rgb_rings(
+        self, lower: tuple[int, int, int], upper: tuple[int, int, int]
+    ) -> None:
+        """Actualiza el indicador visual de los aros RGB (inferior/izquierda, superior/derecha)."""
+        self.rgb_indicator.set_colors(lower, upper)
+
+    def rgb_ring_colors(self) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+        return (self.rgb_indicator.lower_color(), self.rgb_indicator.upper_color())
+
     def apply_theme(self, theme: str) -> None:
         self.editor.set_theme(theme)
+        self.rgb_indicator.apply_theme(theme)
+        self.save_button.setIcon(self._icons.qicon("ic_save", 16, theme=theme))
+        self.load_button.setIcon(self._icons.qicon("ic_folder_open", 16, theme=theme))
+        self.info_button.setIcon(self._icons.qicon("ic_info", 16, theme=theme))
 
     def _on_workspace_changed(self) -> None:
         self._refresh_status()
@@ -2272,6 +2470,9 @@ class BlocksPanel(PanelBase):
 
     def _refresh_variable_monitor(self) -> None:
         ws_vars = self.workspace().variables
+        ws_set = set(ws_vars)
+        if self._live_variables:
+            self._live_variables = {k: v for k, v in self._live_variables.items() if k in ws_set}
         merged: dict[str, float] = {name: 0.0 for name in ws_vars}
         merged.update(self._live_variables)
         if not merged:
@@ -2408,8 +2609,8 @@ class PythonPanel(PanelBase):
         head.addStretch(1)
         self._layout.addLayout(head)
 
-        self._sim_io_bar = _SimulatedInputsStrip(self)
-        self._layout.addWidget(self._sim_io_bar)
+        self._io_rgb_bar, self._sim_io_bar, self.rgb_indicator = _build_live_io_rgb_strip(self)
+        self._layout.addWidget(self._io_rgb_bar)
 
         self.editor = QPlainTextEdit()
         self.editor.setPlaceholderText("Escribe aquí tu programa de Python…")
@@ -2522,6 +2723,21 @@ class PythonPanel(PanelBase):
     def is_running(self) -> bool:
         """¿Hay un script en marcha en el sandbox? La aplicación lo usa para no lanzar otro."""
         return self._running
+
+    def set_rgb_rings(
+        self, lower: tuple[int, int, int], upper: tuple[int, int, int]
+    ) -> None:
+        """Actualiza el indicador visual de los aros RGB (inferior/izquierda, superior/derecha)."""
+        self.rgb_indicator.set_colors(lower, upper)
+
+    def rgb_ring_colors(self) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+        return (self.rgb_indicator.lower_color(), self.rgb_indicator.upper_color())
+
+    def apply_theme(self, theme: str) -> None:
+        self.rgb_indicator.apply_theme(theme)
+        self.save_button.setIcon(self._icons.qicon("ic_save", 16, theme=theme))
+        self.load_button.setIcon(self._icons.qicon("ic_folder_open", 16, theme=theme))
+        self.info_button.setIcon(self._icons.qicon("ic_info", 16, theme=theme))
 
     def apply_policy(self, policy: UiPolicy) -> None:
         self._policy = policy
@@ -2694,7 +2910,7 @@ class CalibrationPanel(PanelBase):
         # a mano). La tabla de abajo queda para revisar y ajustar números concretos.
         self.calibrate_button = QPushButton("Calibrar robot")
         self.calibrate_button.setObjectName("Primary")
-        self.calibrate_button.setIcon(self._icons.qicon("ic_calibration_ruler", 16))
+        self.calibrate_button.setIcon(self._icons.qicon("ic_calibration_ruler", 16, color="#1B1F27"))
         self.calibrate_button.setToolTip(
             "Asistente: lee la posición real de los servos mientras mueves el brazo a mano, "
             "registra el mínimo y el máximo de J1–J5 y guarda la calibración en el robot."
